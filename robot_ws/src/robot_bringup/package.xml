@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>robot_bringup</name>
+  <version>1.0.0</version>
+  <description>Launch files and config for the dashboard stack (camera, AprilTags, MediaMTX)</description>
+  <maintainer email="team@example.com">Inspection Robot Team</maintainer>
+  <license>MIT</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>stm32_bridge</exec_depend>
+  <exec_depend>nav_lite</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>rplidar_ros</exec_depend>
+  <exec_depend>robot_imu</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>nav2_amcl</exec_depend>
+  <exec_depend>nav2_controller</exec_depend>
+  <exec_depend>nav2_planner</exec_depend>
+  <exec_depend>nav2_behaviors</exec_depend>
+  <exec_depend>nav2_bt_navigator</exec_depend>
+  <exec_depend>nav2_velocity_smoother</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>nav2_regulated_pure_pursuit_controller</exec_depend>
+  <exec_depend>nav2_navfn_planner</exec_depend>
+  <exec_depend>robot_description</exec_depend>
+  <exec_depend>robot_mock</exec_depend>
+  <exec_depend>robot_vision</exec_depend>
+  <exec_depend>task_manager</exec_depend>
+  <exec_depend>safety_supervisor</exec_depend>
+  <exec_depend>robot_gateway</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

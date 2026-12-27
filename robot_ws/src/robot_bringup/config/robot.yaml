@@ -1,0 +1,51 @@
+# Robot hardware settings: the STM32 bridge and simple navigation.
+# After changing anything here on the Pi: just restart the launch (colcon --symlink-install
+# picks up config changes; if not, run colcon build again).
+
+stm32_bridge:
+  ros__parameters:
+    port: auto                 # auto = find the ST-LINK USB port (or /dev/stm32, /dev/ttyACM0)
+    baud: 115200
+    use_encoders: false        # no quadrature encoders: motors run open-loop
+    use_speed_sensors: false    # slotted speed sensors on PA0/PA6 give real distance for odometry   # TEMPORARY 2026-11-28: sensors miss the slots after assembly; motor-model odometry + IMU until they are realigned
+    ticks_per_rev: 40.0          # 20-slot disc x 2 edges (the STM32 reports its own value at start-up)
+    use_imu: true              # GY-521 gyro (robot_imu) measures turning; falls back to the wheels if silent
+
+    # ---- chassis (measured) ----
+    track_width: 0.13          # m, centre of left wheels to centre of right wheels
+    wheel_radius: 0.0325       # m: yellow TT wheels, 65 mm
+    # wheelbase (front-to-rear axle) is 0.115 m; it only matters through track_scale below
+
+    # ---- CALIBRATE THESE (README → "Calibrate the drive") ----
+    max_duty: 0.6              # highest motor power: 0.6 x ~10 V = ~6 V for 6 V motors. Must match MAX_DUTY in stm32_firmware/Core/Inc/config.h
+    max_wheel_speed: 0.35      # m/s the robot drives straight at max_duty
+    min_duty: 0.35             # motor power below which the wheels don't turn (L298N loses ~2 V)
+    turn_min_duty: 0.6         # turning (skid steer scrubs the wheels sideways) gets at least this power (0.6 = the cap: on the floor skid steer barely turned at 0.5)
+    track_scale: 1.6           # skid-steer slip when turning; bigger = robot turns less than asked
+
+    max_linear: 0.30           # m/s, hard limit on any command
+    max_angular: 2.0           # rad/s
+    cmd_timeout_s: 0.5         # no /cmd_vel for this long -> motors stop
+
+    odom_frame: odom
+    base_frame: base_link
+    publish_tf: true           # odom -> base_link
+    range_frame: ultrasonic_link
+    range_max: 4.0
+    publish_scan: true         # ultrasonic as a narrow /scan for the dashboard; set false once a LiDAR publishes /scan
+
+nav_lite:
+  ros__parameters:
+    max_linear: 0.20           # m/s while navigating
+    min_linear: 0.06
+    max_angular: 1.2           # rad/s
+    pos_tolerance: 0.05        # m: "arrived"
+    yaw_tolerance: 0.08        # rad
+    overshoot_radius: 0.15     # m: goal just behind the robot counts as arrived
+    slow_dist: 0.60            # m: ultrasonic closer than this -> half speed
+    stop_dist: 0.30            # m: closer than this -> stop and wait
+    blocked_timeout_s: 10.0    # still blocked after this -> goal fails (TASK FAILED)
+    final_turn: true           # turn to face the place's direction at the end
+    publish_map_to_odom: true  # no localisation yet: map == odom
+    publish_blank_map: true    # unknown 12 x 12 m grid so the dashboard can draw the robot
+    map_size_m: 12.0

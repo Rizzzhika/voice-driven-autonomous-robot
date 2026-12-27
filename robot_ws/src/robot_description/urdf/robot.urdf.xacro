@@ -1,0 +1,163 @@
+<?xml version="1.0"?>
+<!--
+  Inspection robot: 4-wheel skid-steer chassis (L298N + STM32), RPLIDAR A2, Pi camera (OV5647),
+  GY-521 IMU, HC-SR04 ultrasonic.
+
+  Frame tree (all fixed joints, published once by robot_state_publisher):
+
+      base_link                 robot centre, ON THE FLOOR (Nav2, SLAM, odometry and the sensor
+          │                     heights below all use this; it matches stm32_bridge's odometry)
+          ├── left_front_wheel_link / left_rear_wheel_link / right_front_wheel_link / right_rear_wheel_link
+          ├── laser             RPLIDAR scan centre        (frame of /scan)
+          ├── imu_link          GY-521                     (frame of /imu/data_raw)
+          ├── ultrasonic_link   HC-SR04                    (frame of /ultrasonic/range)
+          └── camera_link       Pi camera body, x forward
+              └── camera_optical_frame   z forward, x right, y down (frame of /camera/image_raw)
+
+  map -> odom comes from slam_toolbox (mapping) or AMCL (navigation);
+  odom -> base_link comes from stm32_bridge (real robot) or robot_mock (simulation);
+  base_link -> tag_<id> comes from apriltag_detector (through camera_optical_frame).
+
+  MEASURE AND FILL IN: every mount position below is an xacro argument with a placeholder
+  default. robot.launch.py passes its lidar_*, cam_*, us_*, imu_* arguments through, so you can
+  set them on the command line or change the defaults here. All lengths in metres, angles in radians,
+  measured from base_link (robot centre): x forward, y left, z up.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="inspection_robot">
+
+  <!-- chassis (from robot.yaml / nav2.yaml: 0.20 m long x 0.17 m wide) -->
+  <xacro:arg name="base_length" default="0.245"/>
+  <xacro:arg name="base_width" default="0.145"/>
+  <xacro:arg name="base_height" default="0.0415"/>
+  <xacro:arg name="wheel_radius" default="0.0325"/>     <!-- robot.yaml wheel_radius -->
+  <xacro:arg name="wheel_width" default="0.025"/>
+  <xacro:arg name="track_width" default="0.13"/>      <!-- robot.yaml track_width -->
+  <xacro:arg name="wheelbase" default="0.115"/>       <!-- front axle to rear axle -->
+
+  <!-- sensors: measured on the assembled robot 2026-11-28 (lidar_x, imu_x estimated from photos) -->
+  <xacro:arg name="lidar_x" default="0.06"/>
+  <xacro:arg name="lidar_y" default="0.0"/>
+  <xacro:arg name="lidar_z" default="0.135"/>          <!-- scan plane height above the FLOOR -->
+  <xacro:arg name="lidar_yaw" default="3.14159"/>     <!-- direction the LiDAR CABLE points (Slamtec A2 diagram: ROS X axis = cable side). back pi, front 0, left +pi/2, right -pi/2 -->
+  <xacro:arg name="cam_x" default="0.06"/>
+  <xacro:arg name="cam_y" default="-0.07"/>
+  <xacro:arg name="cam_z" default="0.114"/>            <!-- lens height above the FLOOR -->
+  <xacro:arg name="cam_pitch" default="-0.10"/>         <!-- positive = tilted down; this camera is tilted slightly UP -->
+  <xacro:arg name="imu_x" default="0.0"/>
+  <xacro:arg name="imu_y" default="0.0"/>
+  <xacro:arg name="imu_z" default="0.08"/>          <!-- above the FLOOR -->
+  <xacro:arg name="us_x" default="0.125"/>
+  <xacro:arg name="us_z" default="0.072"/>             <!-- above the FLOOR -->
+
+  <xacro:property name="wr" value="$(arg wheel_radius)"/>
+  <xacro:property name="PI" value="3.14159265"/>
+
+  <material name="body"><color rgba="0.15 0.35 0.75 1"/></material>
+  <material name="tyre"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="sensor"><color rgba="0.85 0.85 0.85 1"/></material>
+  <material name="lidar"><color rgba="0.2 0.2 0.2 1"/></material>
+
+  <!-- base_link is on the floor under the robot's centre; the body starts wheel_radius up. -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${wr + $(arg base_height) / 2}"/>
+      <geometry><box size="$(arg base_length) $(arg base_width) $(arg base_height)"/></geometry>
+      <material name="body"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${wr + $(arg base_height) / 2}"/>
+      <geometry><box size="$(arg base_length) $(arg base_width) $(arg base_height)"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="1.2"/>
+      <inertia ixx="0.004" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.007"/>
+    </inertial>
+  </link>
+
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${name}_wheel_link">
+      <visual>
+        <origin rpy="${PI / 2} 0 0"/>
+        <geometry><cylinder radius="${wr}" length="$(arg wheel_width)"/></geometry>
+        <material name="tyre"/>
+      </visual>
+      <collision>
+        <origin rpy="${PI / 2} 0 0"/>
+        <geometry><cylinder radius="${wr}" length="$(arg wheel_width)"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.05"/>
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00002" iyz="0" izz="0.00001"/>
+      </inertial>
+    </link>
+    <!-- fixed: wheel angles are not measured (speed sensors count, but don't give direction) -->
+    <joint name="${name}_wheel_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_wheel_link"/>
+      <origin xyz="${x} ${y} ${wr}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel name="left_front" x="${$(arg wheelbase) / 2}" y="${$(arg track_width) / 2}"/>
+  <xacro:wheel name="left_rear" x="${-$(arg wheelbase) / 2}" y="${$(arg track_width) / 2}"/>
+  <xacro:wheel name="right_front" x="${$(arg wheelbase) / 2}" y="${-$(arg track_width) / 2}"/>
+  <xacro:wheel name="right_rear" x="${-$(arg wheelbase) / 2}" y="${-$(arg track_width) / 2}"/>
+
+  <!-- RPLIDAR A2: frame "laser" is the scan centre (matches rplidar_ros frame_id) -->
+  <link name="laser">
+    <visual>
+      <origin xyz="0 0 -0.02"/>
+      <geometry><cylinder radius="0.038" length="0.04"/></geometry>
+      <material name="lidar"/>
+    </visual>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser"/>
+    <origin xyz="$(arg lidar_x) $(arg lidar_y) $(arg lidar_z)" rpy="0 0 $(arg lidar_yaw)"/>
+  </joint>
+
+  <!-- GY-521 IMU (gyro z is what stm32_bridge uses; mount it flat) -->
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.02 0.016 0.003"/></geometry>
+      <material name="sensor"/>
+    </visual>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="$(arg imu_x) $(arg imu_y) $(arg imu_z)"/>
+  </joint>
+
+  <!-- HC-SR04 ultrasonic, facing forward -->
+  <link name="ultrasonic_link">
+    <visual>
+      <geometry><box size="0.015 0.045 0.02"/></geometry>
+      <material name="sensor"/>
+    </visual>
+  </link>
+  <joint name="ultrasonic_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="ultrasonic_link"/>
+    <origin xyz="$(arg us_x) 0 $(arg us_z)"/>
+  </joint>
+
+  <!-- Pi camera: camera_link is x-forward; the optical frame is the ROS camera convention -->
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.01 0.025 0.024"/></geometry>
+      <material name="sensor"/>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="$(arg cam_x) $(arg cam_y) $(arg cam_z)" rpy="0 $(arg cam_pitch) 0"/>
+  </joint>
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin rpy="${-PI / 2} 0 ${-PI / 2}"/>
+  </joint>
+</robot>

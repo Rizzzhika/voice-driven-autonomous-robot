@@ -1,0 +1,59 @@
+task_manager:
+  ros__parameters:
+    wait_s: 10.0
+    inspect_s: 15.0
+    home_name: Home
+    home_tolerance_m: 0.35
+    map_frame: map
+    base_frame: base_link
+    nav_backend: nav2
+    patrol_area: Lab
+
+safety_supervisor:
+  ros__parameters:
+    heartbeat_timeout_s: 1.0   # dashboard silent this long while moving -> e-stop
+    moving_threshold: 0.02
+    odom_timeout_s: 0.5
+    input_topic: /cmd_vel_unsafe   # Nav2 + teleop publish here
+    output_topic: /cmd_vel         # only the supervisor publishes here
+    require_stm32_ack: false       # overridden by the launch arg; robot.launch.py sets true (stm32_bridge answers)
+    stm32_ack_timeout_s: 3.0       # ROS on a busy Pi adds ~0.2-0.5 s each way
+
+robot_gateway:
+  ros__parameters:
+    port: 8765
+    map_frame: map
+    base_frame: base_link
+
+camera:
+  ros__parameters:
+    source: picam              # overridden by the launch arg camera:=picam|usb|test
+    picam_backend: auto        # auto | libcamera | legacy (bcm2835-v4l2 on /dev/video0)
+    device: /dev/video0
+    input_format: auto         # USB cameras only: auto | mjpeg | yuyv
+    width: 640
+    height: 480
+    fps: 30                    # video to the dashboard
+    detect_fps: 5              # frames given to the AprilTag detector (Pi 4 CPU budget; video stays 30 fps)
+    encoder: v4l2h264enc       # Pi 4 hardware H.264; x264enc = software fallback
+    bitrate_kbps: 2000
+    stream_url: rtsp://127.0.0.1:8554/cam
+    frame_id: camera_optical_frame
+    calibration_file: ~/.ros/camera_info/robot_camera.yaml
+    fallback_hfov_deg: 53.5    # used only until calibrated — OV5647 (Camera Module v1) ≈ 53.5°
+
+apriltag_detector:
+  ros__parameters:
+    family: 36h11
+    tag_size: 0.04             # black square edge in metres: 40 mm (apriltag_landmarks_printable.pdf). MEASURE the print
+    quad_decimate: 1.0         # 2.0 = faster on the Pi but shorter range
+    max_rate_hz: 5.0
+
+place_registry:
+  ros__parameters:
+    map_frame: map
+    standoff_m: 0.6            # the robot stops this far in front of a tag
+    max_detection_range_m: 1.5 # farther sightings are ignored (40 mm tags are only ~17 px wide at 1.5 m)
+    min_facing: 0.5            # ignore very oblique views (1.0 = head-on)
+    min_sightings: 5           # sightings needed before a new tag becomes a place
+    add_new: true

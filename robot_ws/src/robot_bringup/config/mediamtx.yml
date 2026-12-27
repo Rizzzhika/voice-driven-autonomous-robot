@@ -1,0 +1,20 @@
+# MediaMTX: receives H.264 from robot_vision/camera_node over RTSP, serves WebRTC (WHEP)
+# to the dashboard at http://<pi>:8889/cam/whep
+logLevel: info
+
+rtsp: yes
+rtspAddress: :8554
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigin: '*'
+webrtcLocalUDPAddress: :8189
+webrtcIPsFromInterfaces: yes
+
+rtmp: no
+hls: no
+srt: no
+
+paths:
+  cam:
+    source: publisher

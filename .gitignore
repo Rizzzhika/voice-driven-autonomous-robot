@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Dashboard build output and packages
+frontend/node_modules/
+frontend/dist/
+
+# ROS 2 build output
+robot_ws/build/
+robot_ws/install/
+robot_ws/log/
+
+# Large downloaded model (get it with scripts/get_voice_model.sh)
+voice_service/models/vosk-model/
+voice_service/models/*.zip
+
+# Firmware build output (a ready-to-flash .bin is kept in stm32_firmware/prebuilt/)
+stm32_firmware/build*/
+
+# Editor and local tool settings
+.vscode/
+.idea/
+.claude/
+*.swp
+.DS_Store
+
+# Recordings and secrets that should never be uploaded
+*.raw
+*.db3
+.env
+
+# Local upload helper
+upload_to_github.sh

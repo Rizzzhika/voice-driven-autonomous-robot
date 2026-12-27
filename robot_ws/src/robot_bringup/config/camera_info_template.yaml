@@ -1,0 +1,31 @@
+# Pi camera (OV5647) calibration, in the ROS camera_calibration format.
+#
+# camera_node reads ~/.ros/camera_info/robot_camera.yaml (parameter calibration_file). Until that
+# file exists it estimates the lens from a 53.5° field of view, and AprilTag DISTANCES are only
+# approximate (directions are still fine).
+#
+# Best: run the calibration tool once (see INTEGRATION_GUIDE.md, "Camera calibration"). Its
+# COMMIT button calls /camera/set_camera_info and camera_node writes the file for you.
+# Alternative: copy this template to ~/.ros/camera_info/robot_camera.yaml and replace the numbers
+# with your own calibration. The values below are a typical OV5647 at 640x480 (fx ~ fy ~ 640) and
+# are NOT a calibration of your camera.
+image_width: 640
+image_height: 480
+camera_name: robot_camera
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [640.0, 0.0, 320.0, 0.0, 640.0, 240.0, 0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.0, 0.0, 0.0, 0.0, 0.0]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [640.0, 0.0, 320.0, 0.0, 0.0, 640.0, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]

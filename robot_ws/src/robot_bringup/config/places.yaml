@@ -1,0 +1,29 @@
+# Named places for the dashboard and voice commands.
+#
+# Say them as words: "go to P L C one", "inspect station three", "go to the cobot".
+#
+# tags:   AprilTag ID -> place name, exactly as printed in apriltag_landmarks_printable.pdf
+#         (family tag36h11, 40 mm black square). Stick each tag
+#         where the robot should go; the robot stops `standoff_m` in front of it.
+# places: filled in automatically while mapping (place_registry saves this file).
+#         You can also type positions in by hand (metres / radians, map frame).
+#
+# The launch file copies this file to ~/robot_places.yaml the first time; after
+# that ~/robot_places.yaml is the live file.
+
+tags:
+  0: PLC1
+  1: PLC2
+  2: PLC3
+  3: PID1
+  4: PID2
+  5: PID3
+  6: Cobot
+  7: Station1
+  8: Station2
+  9: Station3
+  10: Station4
+  11: Home
+
+places:
+  - {name: Home, tag_id: 11, x: 0.0, y: 0.0, theta: 0.0}

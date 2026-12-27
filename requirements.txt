@@ -1,0 +1,12 @@
+# Laptop (voice service + mock robot). On the Pi only fastapi + uvicorn are needed.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+numpy>=1.24
+pyyaml>=6.0
+vosk>=0.3.45        # offline streaming speech-to-text (model: scripts/get_voice_model.sh)
+# mock robot only
+aiortc>=1.9
+pillow>=10.0
+# tests
+pytest>=8.0
